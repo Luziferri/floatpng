@@ -8,6 +8,15 @@ const { pathToFileURL } = require('url');
 
 if (process.env.FLOATPNG_USER_DATA) app.setPath('userData', process.env.FLOATPNG_USER_DATA);
 
+// No Windows, com aceleração por hardware, em várias placas gráficas as janelas
+// transparentes aparecem com um fundo preto à volta do boneco
+// (https://github.com/electron/electron/issues/40515). Os bonecos são só imagens
+// e animações CSS simples, por isso desenhar sem GPU não se nota.
+// Quem quiser a GPU na mesma pode abrir a app com FLOATPNG_GPU=1.
+if (process.platform === 'win32' && process.env.FLOATPNG_GPU !== '1') {
+  app.disableHardwareAcceleration();
+}
+
 const PAD = 28; // espaço transparente à volta do PNG para o brilho e a animação
 const SCALES = [0.1, 0.15, 0.2, 0.25, 0.33, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8];
 function stepScale(scale, dir) {
@@ -148,6 +157,8 @@ function openSpriteWindow(s) {
     show: false,
     // no Mac, um NSPanel pode aparecer por cima de apps em ecrã inteiro
     ...(process.platform === 'darwin' ? { type: 'panel' } : {}),
+    // no Windows, sem a moldura WS_THICKFRAME a janela transparente não ganha borda nem sombra
+    ...(process.platform === 'win32' ? { thickFrame: false } : {}),
     acceptFirstMouse: true, // o primeiro clique já agarra o boneco, mesmo com a app inativa
     backgroundColor: '#00000000',
     title: s.name,
